@@ -1,5 +1,58 @@
 # @jackyzha0/quartz
 
+## 5.5.0
+
+### Minor Changes
+
+- 1a1252c: Short links (`/s/<id>`) with the new [short-permalinks](https://github.com/quartz-community/short-permalinks) plugin. It's enabled in opt-in mode: a note gets a short link and a "Copy short link" button with `shortlink: true` in its frontmatter, so existing sites don't change. The blog template gives every post one.
+
+### Patch Changes
+
+- abe1887: A folded callout is only as tall as its title again when the site's `custom.scss` sets margins on headings or paragraphs; those margins used to keep the folded content's height.
+- 64c2f87: The end-of-build note about links to pages that aren't on the site no longer lists links such as `[[tags/plugin]]` whose page is an index page (`tags/plugin/index`, for a tag with child tags or a folder note). Those links work.
+- ee7b8f8: More plugin updates:
+
+  - canvas-page 1.2.0: `enableInteraction` applies to embedded canvases and popover previews, and a word after `|` sets it for one embed (`![[board.canvas|static]]`, `|interactive`); a canvas page can always be panned and zoomed. Opening the canvas page's sidebar narrows the canvas instead of pushing it off the screen. Text nodes no longer show a blank line between paragraphs. (obsidian-plugin-excalidraw 1.2.0, used by the obsidian and ttrpg templates, works the same way for drawings, and `enableInteraction: false` now works.)
+  - obsidian-flavored-markdown 2.5.6: `.avif` images embed as images, and folded callouts open in the search preview and in popovers.
+  - graph 1.0.11: the graph keeps its colours in browsers that block reading canvas data (hardened Firefox).
+  - comments 1.1.0: the new `optIn` option shows comments only on pages with `comments: true`, and `property` reads another frontmatter key.
+  - description 1.0.4: words in raw HTML tables and around `<br>` no longer run together in search and descriptions.
+
+- ee6b252: Plugin updates:
+
+  - og-image 1.3.0: social images are generated several at a time (about 3.5× faster on large sites), and the new `imageFormat: jpeg` option writes JPEG images for sites shared where WebP isn't accepted.
+  - alias-redirects 1.0.7: an alias too long for a file name is skipped with a warning instead of stopping all redirects. While serving, neither og-image nor alias-redirects writes files for notes your filters don't publish any more.
+  - explorer 1.2.6: the mobile explorer no longer flashes open on page load, and the folder holding the current page opens also when the page has a `permalink` outside that folder.
+  - note-properties 1.3.0: long tags wrap inside their pill as in Obsidian instead of widening the page, and the new `maxValueHeight` option (lines, such as `2`, or a CSS length) makes taller property values scroll inside their row.
+  - tag-page 1.1.0 and folder-page 1.1.6: a note at `content/tags/<tag>.md` gives the page of a nested tag (`tags/project/alpha.md` for `#project/alpha`) its text, also when the tag has child tags; such notes no longer get folder pages.
+  - obsidian-flavored-markdown 2.5.5: embedded SVG files render as `<img>`, as in Obsidian, so they're no longer drawn on a white box in dark mode.
+
+- be337d2: The RSS feed lists your most recent notes again on sites with folder or tag pages. Pages without a date, such as generated folder and tag pages, used to count as published at build time and could take every one of the feed's `rssLimit` places (10 by default). They now come after dated pages.
+- 1311880: short-permalinks 1.2.0: its `frontmatterKey` option is now called `property` and `hashLength` is now `idLength`, the names other plugins use. The old names still work.
+- fdc0d08: `npx quartz sync` keeps the notes it pulls in. On a second computer, notes added elsewhere were deleted again right after the pull and showed up as deleted files. A `content` folder that links to a vault is still set aside during the pull, as before.
+- d68ad71: Sized images (`![[image.png|200]]`) keep their size again when a theme is enabled (`@quartz-themes/core` 3.3.0). The update also brings themes from the Obsidian theme archive and keeps numbered code lines unwrapped, as in Quartz.
+
+## 5.4.2
+
+### Patch Changes
+
+- 8ca0652: Editors that validate `quartz.config.yaml` against Quartz's schema accept `null` in a config with `extends`, where it removes a setting so the default applies (`baseUrl: null`, a plugin's `options: null` or `layout: null`). They still flag `null` for settings Quartz has no default for, such as `locale` or `theme`, and in a config without `extends`. The schema's `extends` rules are generated from the full-config rules by `node quartz/cli/config-schema.js`.
+- 9b2118a: Fonts load from one place: the Fonts built-in (`configuration.fonts`, on by default) loads all of them, so `configuration.fonts.fontOrigin: local` loads no fonts, and `selfHosted` no longer also links Google Fonts. Unset, `fontOrigin` follows `theme`, so `theme.fontOrigin: local` loads no fonts again and `theme.cdnCaching: false` serves them from the site. With `configuration.fonts: false`, Quartz loads the theme's fonts as before.
+- 6642356: Links resolve by the notes' file paths before permalinks, as in Obsidian: with `Other/Front.md` and another note with `permalink: x/front`, `[[Front]]` links to `Other/Front.md` instead of the other note. A link to a permalink's address (`[[x/front]]`) still reaches its page.
+- 89820f0: Under `npx quartz build --serve`, changing, adding or removing a note's `permalink` or `aliases` moves the page on the next rebuild: the page is published at its new address, its old address is removed, and links in other pages point to the new address. Before, the page moved only when its file was saved again, and other pages kept the old address until the server restarted.
+- 38d0145: `npx quartz build --serve --baseDir <path>` gives pages the base path `<path>`, so links that the explorer, graph and search build in the browser stay under it instead of pointing at the server root, which returned 404. The 404 page's styles and home link are served under it too.
+
+## 5.4.1
+
+### Patch Changes
+
+- 724d70a: Links resolve against pages before aliases, as in Obsidian, where aliases aren't link targets: `[[upgrading]]` reaches the note `getting-started/upgrading.md` even when another address `upgrading` is an alias, and a note named like an alias wins over it. A link that only an alias matches now goes straight to the page with the alias, so its `#anchor` works (the alias's redirect page dropped it), and backlinks and the graph count it as a link to that page. Aliases are read before the build, like permalinks, so large sites built with worker threads resolve every alias. Redirect pages Quartz writes for `slugs.stripDiacritics` keep the `#anchor` of the address they redirect from.
+- ad10a98: Alias redirect pages keep the `#anchor` of the address they redirect from (`@quartz-community/alias-redirects` 1.0.5), so a link from outside the site to `alias#heading` lands on the heading instead of the top of the page.
+- 706b6fd: The config schema (editor validation of `quartz.config.yaml`) accepts `configuration.fonts`, `theme.typography.title`, and fonts given with their weights (`{ name, weights, includeItalic }`), which the build already supported. With `extends`, a partial `theme` (for example one colour) is no longer reported as missing `fontOrigin`, `typography` or `darkMode`.
+- f2015a4: Reinstalling an npm plugin at the version pinned in `quartz.lock.json` (after a fresh clone, or on a CI runner) no longer rewrites its `installedAt`, so `npx quartz plugin install` leaves the lockfile unchanged, as it does for Git plugins.
+- c92fed9: Popovers show next to their link with Obsidian themes (quartz-themes-core) too: its Obsidian base styles made them `position: absolute`, so on a scrolled page they appeared a scroll's height above the link, often off screen — links to headings and an embed's "link to original" seemed to show no popover. A popover for a link to a heading now also scrolls the heading to the top of the popover when the theme positions the page's content box.
+- 87ee900: Links resolve as in Obsidian in more cases (`@quartz-community/utils` 1.3.5): `[[./index|index]]` in a subfolder links to that folder's index page instead of the home page; when several notes share a name, a link prefers the one under the linking note's folder, then the shortest path, instead of pointing to a page that doesn't exist (for example `[Status](current.md)` in a vault where several folders have a `current.md`); a `../` link that names no note resolves from the folder it leads to; and a link starting with `/` is a path from the root.
+
 ## 5.4.0
 
 ### Minor Changes
