@@ -39,6 +39,7 @@ import {
   readPluginsJson,
   writePluginsJson,
   updateGlobalConfig,
+  extendedConfigFiles,
   LOCKFILE_PATH,
 } from "./plugin-data.js"
 import {
@@ -619,11 +620,17 @@ export async function handleBuild(argv) {
       "quartz.config.default.yaml",
     ])
     const extraWatch = process.env.QUARTZ_CONFIG_PATH ? [process.env.QUARTZ_CONFIG_PATH] : []
-    chokidar
-      .watch([...paths, ...extraWatch], { ignoreInitial: true })
-      .on("add", () => build(clientRefresh))
-      .on("change", () => build(clientRefresh))
-      .on("unlink", () => build(clientRefresh))
+    // local files the config extends (and the files they extend); looked up again after each
+    // change, so a newly added base is watched too
+    const watcher = chokidar.watch([...paths, ...extraWatch, ...(await extendedConfigFiles())], {
+      ignoreInitial: true,
+    })
+    const rebuild = async () => {
+      await build(clientRefresh)
+      const bases = await extendedConfigFiles()
+      if (bases.length > 0) watcher.add(bases)
+    }
+    watcher.on("add", rebuild).on("change", rebuild).on("unlink", rebuild)
 
     console.log(styleText("gray", "hint: exit with ctrl+c"))
   }
@@ -772,6 +779,14 @@ export async function handleRestore(argv) {
   await popContentFolder(contentFolder)
 }
 
+async function isSymlink(fp) {
+  try {
+    return (await fs.promises.lstat(fp)).isSymbolicLink()
+  } catch {
+    return false
+  }
+}
+
 /**
  * Handles `npx quartz sync`
  * @param {*} argv arguments for `sync`
@@ -811,7 +826,12 @@ export async function handleSync(argv) {
     }
   }
 
-  await stashContentFolder(contentFolder)
+  // A content folder that links elsewhere (an Obsidian vault) is set aside while pulling and put
+  // back afterwards: the pull writes the committed notes in its place. A real folder stays, so
+  // the notes the pull brings in (from another computer) are kept; `git pull --autostash` keeps
+  // uncommitted changes.
+  const setAside = await isSymlink(contentFolder)
+  if (setAside) await stashContentFolder(contentFolder)
 
   if (argv.pull) {
     console.log(
@@ -824,12 +844,12 @@ export async function handleSync(argv) {
         styleText("red", "An error occurred while pulling updates from your repository.") +
           "\nCheck your network connection and git credentials.",
       )
-      await popContentFolder(contentFolder)
+      if (setAside) await popContentFolder(contentFolder)
       return
     }
   }
 
-  await popContentFolder(contentFolder)
+  if (setAside) await popContentFolder(contentFolder)
   if (argv.push) {
     console.log("Pushing your changes")
     const currentBranch = execSync("git rev-parse --abbrev-ref HEAD").toString().trim()

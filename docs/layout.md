@@ -29,8 +29,8 @@ These correspond to following parts of the page:
 | Layout                          | Preview                             |
 | ------------------------------- | ----------------------------------- |
 | Desktop (width > 1200px)        | ![[quartz-layout-desktop.png\|800]] |
-| Tablet (800px < width < 1200px) | ![[quartz-layout-tablet.png\|800]]  |
-| Mobile (width < 800px)          | ![[quartz-layout-mobile.png\|800]]  |
+| Tablet (800px < width ≤ 1200px) | ![[quartz-layout-tablet.png\|800]]  |
+| Mobile (width ≤ 800px)          | ![[quartz-layout-mobile.png\|800]]  |
 
 > [!note]
 > There are two additional layout fields that are _not_ shown in the above diagram.
@@ -132,12 +132,15 @@ plugins:
 
 Available conditions:
 
-| Condition       | Effect                                                                   |
-| --------------- | ------------------------------------------------------------------------ |
-| `not-index`     | Hidden on the root index page, shown everywhere else                     |
-| `has-tags`      | Only shown on pages that have tags in frontmatter                        |
-| `has-backlinks` | Only shown on pages that another (listed) page links to                  |
-| `has-toc`       | Only shown on pages with a table of contents (needs `table-of-contents`) |
+| Condition         | Effect                                                                                                               |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `is-index`        | Only shown on the root index page (the home page)                                                                    |
+| `not-index`       | Hidden on the root index page, shown everywhere else                                                                 |
+| `is-folder-index` | Only shown on folder index pages (`folder/index.md` or a generated one), not on tag pages (`tags/` and `tags/<tag>`) |
+| `has-tags`        | Only shown on pages that have tags in frontmatter                                                                    |
+| `has-backlinks`   | Only shown on pages that another (listed) page links to                                                              |
+| `has-toc`         | Only shown on pages with a table of contents (needs `table-of-contents`)                                             |
+| `not-<condition>` | Negates any condition, built-in or registered: `not-has-tags`, `not-has-toc`                                         |
 
 Plugins can register additional conditions. An unknown condition name prints a warning at build time and the component is always shown.
 
@@ -297,9 +300,9 @@ Quartz has different layouts depending on the width the screen viewing the websi
 
 The breakpoints for layouts can be configured in `variables.scss`.
 
-- `mobile`: screen width below this size will use mobile layout.
-- `desktop`: screen width above this size will use desktop layout.
-- Screen width between `mobile` and `desktop` width will use the tablet layout.
+- `mobile`: screens up to this width (inclusive) use the mobile layout.
+- `desktop`: screens wider than this use the desktop layout.
+- Screens wider than `mobile`, up to `desktop` (inclusive), use the tablet layout.
 
 ```scss
 $breakpoints: (
